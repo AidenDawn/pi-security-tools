@@ -1,0 +1,7 @@
+cryptsetup
+yubikey-manager
+pcscd
+scdaemon
+gnupg
+i2c-tools
+util-linux-extra

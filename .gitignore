@@ -1,0 +1,6 @@
+*.img
+*.img.xz
+*.img.zip
+*.img.gz
+packages.txt
+pi-gen/

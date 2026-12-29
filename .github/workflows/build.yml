@@ -1,0 +1,67 @@
+name: Build image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build pi-security-tools image
+        id: build
+        uses: usimd/pi-gen-action@v1
+        with:
+          image-name: pi-security-tools
+          hostname: pi-security-tools
+          pi-gen-version: 2026-11-30-raspios-trixie-arm64
+          release: trixie
+          stage-list: stage0 stage1 stage2 ./stage-security
+          username: pi
+          password: raspberry
+          disable-first-boot-user-rename: 1
+          enable-ssh: 0
+          enable-cloud-init: 0
+          compression: xz
+          increase-runner-disk-size: true
+
+      - name: Record installed package versions
+        run: |
+          set -euo pipefail
+          IMG="${{ steps.build.outputs.image-path }}"
+          WORK_IMG="${IMG}"
+          if [[ "${IMG}" == *.xz ]]; then
+            WORK_IMG="${RUNNER_TEMP}/image.img"
+            xz -dc "${IMG}" > "${WORK_IMG}"
+          fi
+
+          LOOP=$(sudo losetup --show -fP "${WORK_IMG}")
+          MNT=$(mktemp -d)
+          sudo mount "${LOOP}p2" "${MNT}"
+
+          dpkg-query --admindir="${MNT}/var/lib/dpkg" \
+              -W -f='${Package}\t${Version}\n' | sort > packages.txt
+
+          sudo umount "${MNT}"
+          sudo losetup -d "${LOOP}"
+
+      - name: Upload image
+        uses: actions/upload-artifact@v4
+        with:
+          name: pi-security-tools-image
+          path: ${{ steps.build.outputs.image-path }}
+          retention-days: 30
+
+      - name: Upload package manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: pi-security-tools-packages
+          path: packages.txt
+          retention-days: 30
