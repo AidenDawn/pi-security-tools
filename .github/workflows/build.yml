@@ -30,7 +30,6 @@ jobs:
           enable-ssh: 0
           enable-cloud-init: 0
           compression: xz
-          increase-runner-disk-size: true
 
       - name: Record installed package versions
         run: |
